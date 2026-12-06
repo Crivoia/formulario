@@ -24,6 +24,7 @@
   .fio::-webkit-scrollbar { display: none; }
   .coluna { width: min(720px, calc(100% - 40px)); margin: 0 auto; padding: 150px 0 var(--fundo, 200px); display: flex; flex-direction: column; gap: 20px; min-height: 100%; justify-content: flex-end; }
   .ia { display: flex; gap: 18px; align-items: flex-start; max-width: 88%; margin-left: -10px; animation: chega .45s cubic-bezier(.16,1,.3,1) both; }
+  .ia.ja, .eu.ja { animation: none; }  
   .ia .av { width: 20px; height: 22px; flex: none; margin-top: 3px; }
   .ia.seguida .av { visibility: hidden; }
   .ia p { font-size: 17px; line-height: 1.55; letter-spacing: -.01em; }
@@ -162,15 +163,19 @@ async function fala(linhas, tempo) {
   coluna.appendChild(d); rolar();
   await espera(tempo ?? Math.min(1500, 500 + texto.length * 6));
   d.remove();
+  poeIA(linhas);
+  rolar();
+}
+function poeIA(linhas, ja) {
   const m = document.createElement('div');
-  m.className = 'ia' + (ultimaFoiIA ? ' seguida' : '');
+  m.className = 'ia' + (ultimaFoiIA ? ' seguida' : '') + (ja ? ' ja' : '');
   m.innerHTML = `<span class="av">${C}</span><div class="txt">${linhas.map(t => `<p>${esc(t)}</p>`).join('')}</div>`;
-  coluna.appendChild(m); rolar();
+  coluna.appendChild(m);
   ultimaFoiIA = true;
 }
-function responde(texto) {
+function responde(texto, ja) {
   const b = document.createElement('div');
-  b.className = 'eu'; b.textContent = texto;
+  b.className = 'eu' + (ja ? ' ja' : ''); b.textContent = texto;
   coluna.appendChild(b); rolar();
   ultimaFoiIA = false;
 }
@@ -271,9 +276,42 @@ addEventListener('keydown', e => {
   const ops = caixa.querySelectorAll('.op[data-k]');
   if (k >= 0 && ops[k]) ops[k].click();
 });
-async function conversa() {
+const SALVO = 'crivo-conversa', VALIDADE = 7 * 24 * 3600 * 1000;
+let origem = null;
+function salva(i, sobra, fim) {
+  try { localStorage.setItem(SALVO, JSON.stringify({ r, i, sobra, origem, fim: !!fim, t: Date.now() })); } catch (e) {}
+}
+function apagaSalvo() { try { localStorage.removeItem(SALVO); } catch (e) {} }
+function carrega() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SALVO) || 'null');
+    if (s && s.i > 0 && s.i <= PERGUNTAS.length && Date.now() - s.t < VALIDADE) return s;
+  } catch (e) {}
+  apagaSalvo(); return null;
+}
+function remonta(s) {
+  Object.assign(r, s.r); origem = s.origem;
   let sobra = [];
-  for (let i = 0; i < PERGUNTAS.length; i++) {
+  for (let i = 0; i < s.i; i++) {
+    const p = PERGUNTAS[i], v = r[p.campo];
+    poeIA([...sobra, ...p.antes()], true); sobra = [];
+    responde(Array.isArray(v) ? v.join('\n') : v, true);
+    if (p.tipo === 'um') { const op = p.ops.find(([t]) => t === v); if (op && op[1]) sobra = [typeof op[1] === 'function' ? op[1]() : op[1]]; }
+  }
+  fio.scrollTop = fio.scrollHeight;
+}
+const FINAL = () => [`Pronto, ${primeiro()}!`, 'Em breve um consultor entrará em contato com você pelo WhatsApp.'];
+function concluida() {
+  caixa.classList.add('feito');
+  trocaMiolo('<div class="fim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l2.8 2.8L16.2 9.6"/></svg>Concluído!</div>');
+}
+async function conversa() {
+  let sobra = [], i0 = 0;
+  const s = carrega();
+  if (s) { remonta(s); i0 = s.i; sobra = s.sobra || []; }
+  else origem = rastreio();
+  if (s && s.fim) { poeIA([...sobra, ...FINAL()], true); fio.scrollTop = fio.scrollHeight; enviado = true; concluida(); return; }
+  for (let i = i0; i < PERGUNTAS.length; i++) {
     const p = PERGUNTAS[i];
     await fala([...sobra, ...p.antes()], i === 0 ? 800 : undefined);
     sobra = [];
@@ -288,6 +326,7 @@ async function conversa() {
     } else {
       r[p.campo] = v; responde(v);
     }
+    salva(i + 1, sobra);
     await espera(350);
   }
   while (!(await envia())) {
@@ -296,9 +335,9 @@ async function conversa() {
     await new Promise(ok => caixa.querySelector('#denovo').addEventListener('click', ok, { once: true }));
     esperando();
   }
-  await fala([...sobra, `Pronto, ${primeiro()}!`, 'Em breve um consultor entrará em contato com você pelo WhatsApp.']);
-  caixa.classList.add('feito');
-  trocaMiolo('<div class="fim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l2.8 2.8L16.2 9.6"/></svg>Concluído!</div>');
+  salva(PERGUNTAS.length, sobra, true);
+  await fala([...sobra, ...FINAL()]);
+  concluida();
 }
 const WEBHOOK = 'https://n8n.mrnia.com.br/webhook/consulta-imobiliaria';
 function rastreio() {
@@ -311,7 +350,7 @@ let enviado = false;
 async function envia() {
   if (enviado) return true;
   if (['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.startsWith('192.168.')) { console.log('respostas', r); await espera(500); return (enviado = true); }
-  const dados = { ...r, ...rastreio(), origem: 'conversa', quando: new Date().toISOString() };
+  const dados = { ...r, ...(origem || rastreio()), origem: 'conversa', quando: new Date().toISOString() };
   for (let k = 0; k < 2; k++) {
     try { const res = await fetch(WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados), keepalive: true }); if (res.ok) return (enviado = true); } catch (e) {}
     await espera(800);
