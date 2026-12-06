@@ -109,6 +109,7 @@ const SETA = '<svg viewBox="0 0 256 256" fill="currentColor"><path d="M204,32V17
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l5 5L19 7"/></svg>';
 const r = {};
 const primeiro = () => (r.nome || '').split(' ')[0];
+const sozinho = () => r.quantos_atendem === 'Só eu';
 const PERGUNTAS = [
   { campo: 'nome', antes: () => ['Olá! Nós somos a Crivo 👋', 'Antes de te encaminhar para um consultor, a gente precisa entender um pouco mais sobre a sua empresa. Leva menos de 1 minuto.', 'Como podemos te chamar?'],
     tipo: 'texto', dica: ' seu nome' },
@@ -126,19 +127,19 @@ const PERGUNTAS = [
       ['2 ou 3 atendentes', 'Equipe pequena, anotado.'],
       ['De 4 a 20 atendentes', 'Você tem uma equipe de atendimento, anotado.'],
       ['Mais de 20 atendentes', 'Você tem uma operação grande rodando, anotado.'] ] },
-  { campo: 'tempo_whatsapp', antes: () => ['Quanto tempo vocês passam respondendo o WhatsApp?'],
+  { campo: 'tempo_whatsapp', antes: () => [sozinho() ? 'Quanto tempo você passa respondendo o WhatsApp?' : 'Quanto tempo vocês passam respondendo o WhatsApp?'],
     tipo: 'um', ops: [
       ['Praticamente o dia todo'],
       ['Boa parte do dia'],
       ['Algumas horas por dia'],
       ['Menos de 1 hora por dia'] ] },
   { campo: 'sem_resposta', antes: () => ['No último mês, ficou alguma mensagem de cliente sem resposta?'],
-    tipo: 'um', ops: [
+    tipo: 'um', get ops() { return [
       ['Sim, várias vezes'],
       ['Sim, uma ou outra'],
       ['Não lembro'],
-      ['Não, respondemos todas'] ] },
-  { campo: 'fora_horario', antes: () => ['Vocês recebem mensagens de clientes fora do horário comercial?'],
+      [sozinho() ? 'Não, respondi todas' : 'Não, respondemos todas'] ]; } },
+  { campo: 'fora_horario', antes: () => [sozinho() ? 'Você recebe mensagens de clientes fora do horário comercial?' : 'Vocês recebem mensagens de clientes fora do horário comercial?'],
     tipo: 'um', ops: [
       ['Sim, com frequência'],
       ['Sim, de vez em quando'],
