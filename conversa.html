@@ -111,7 +111,7 @@ const r = {};
 const primeiro = () => (r.nome || '').split(' ')[0];
 const sozinho = () => r.quantos_atendem === 'Só eu';
 const PERGUNTAS = [
-  { campo: 'nome', antes: () => ['Olá! Nós somos a Crivo 👋', 'Antes de te encaminhar para um consultor, a gente precisa entender um pouco mais sobre a sua empresa. Leva menos de 1 minuto.', 'Como podemos te chamar?'],
+  { campo: 'nome', antes: () => ['Olá! Nós somos a Crivo 👋', 'Antes de te encaminhar para um consultor, a gente precisa entender um pouco mais sobre a sua empresa. É rapidinho.', 'Como podemos te chamar?'],
     tipo: 'texto', dica: ' seu nome' },
   { campo: 'empresa', antes: () => [`Prazer, ${primeiro()}! Qual é o nome da sua empresa?`],
     tipo: 'texto', dica: ' o nome da sua empresa' },
