@@ -118,10 +118,10 @@ const PERGUNTAS = [
     tipo: 'texto', dica: ' o nome da sua empresa' },
   { campo: 'volume_leads', antes: () => [`E quantos leads a ${r.empresa} recebe por mês?`],
     tipo: 'um', ops: [
-      ['Menos de 100', 'Entendi, então seriam até 3 conversas novas por dia.'],
-      ['De 100 a 300', 'Entendi, então seriam mais ou menos de 3 a 10 conversas novas por dia.'],
-      ['De 300 a 1.000', 'Entendi, então seriam mais ou menos de 10 a 33 conversas novas por dia.'],
-      ['Mais de 1.000', 'Entendi, então seriam mais de 33 conversas novas por dia.'] ] },
+      ['Menos de 500', 'Entendi, então seriam até 17 conversas novas por dia.'],
+      ['De 500 a 1.000', 'Entendi, então seriam mais ou menos de 17 a 33 conversas novas por dia.'],
+      ['De 1.000 a 3.000', 'Entendi, então seriam mais ou menos de 33 a 100 conversas novas por dia.'],
+      ['Mais de 3.000', 'Entendi, então seriam mais de 100 conversas novas por dia.'] ] },
   { campo: 'quantos_atendem', antes: () => ['E quem atende esses leads hoje?'],
     tipo: 'um', ops: [
       ['Só eu', 'Anotei aqui que é você quem atende todo mundo.'],
