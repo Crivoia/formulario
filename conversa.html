@@ -87,7 +87,7 @@
   @keyframes risca { to { stroke-dashoffset: 0; } }
   @media (max-width: 600px) {
     .ola h1 { font-size: 25px; }
-    .coluna { width: calc(100% - 32px); padding-top: 28px; }
+    .coluna { width: calc(100% - 32px); }  
     .ia { max-width: 94%; margin-left: -6px; }
     .digitando { margin-left: -6px; }
     .caixa { bottom: max(16px, env(safe-area-inset-bottom)); }
@@ -123,10 +123,10 @@ const PERGUNTAS = [
       ['Mais de 1.000', 'Entendi, então seriam mais de 33 conversas novas por dia.'] ] },
   { campo: 'quantos_atendem', antes: () => ['E quem atende esses leads hoje?'],
     tipo: 'um', ops: [
-      ['Só eu', 'Atender todo mundo sozinho não deve ser fácil.'],
-      ['2 ou 3 atendentes', 'Equipe pequena, anotado.'],
-      ['De 4 a 20 atendentes', 'Você tem uma equipe de atendimento, anotado.'],
-      ['Mais de 20 atendentes', 'Você tem uma operação grande rodando, anotado.'] ] },
+      ['Só eu', 'Anotei aqui que é você quem atende todo mundo.'],
+      ['2 ou 3 atendentes', 'Anotei aqui que você tem uma equipe pequena.'],
+      ['De 4 a 20 atendentes', 'Anotei aqui que você tem uma equipe de atendimento.'],
+      ['Mais de 20 atendentes', 'Anotei aqui que você tem uma operação grande rodando.'] ] },
   { campo: 'tempo_whatsapp', antes: () => [sozinho() ? 'Quanto tempo você passa respondendo o WhatsApp?' : 'Quanto tempo vocês passam respondendo o WhatsApp?'],
     tipo: 'um', ops: [
       ['Praticamente o dia todo'],
