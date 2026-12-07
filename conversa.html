@@ -88,6 +88,7 @@
   @keyframes risca { to { stroke-dashoffset: 0; } }
   @media (max-width: 600px) {
     .ola h1 { font-size: 25px; }
+    .topo { top: 28px; }  
     .coluna { width: calc(100% - 32px); }  
     .ia { max-width: 94%; margin-left: -6px; }
     .digitando { margin-left: -6px; }
@@ -360,7 +361,7 @@ async function envia() {
 const h = new Date().getHours();
 document.getElementById('ola-frase').textContent = h < 12 ? 'Bom dia!' : h < 18 ? 'Boa tarde!' : 'Boa noite!';
 async function abre() {
-  const SUAVE = 'cubic-bezier(.16,1,.3,1)', MOLA = 'cubic-bezier(.34,1.4,.64,1)';
+  const SUAVE = 'cubic-bezier(.16,1,.3,1)', MOLA = 'cubic-bezier(.34,1.12,.64,1)';
   const cOla = document.getElementById('c-ola'), frase = document.getElementById('ola-frase'), cTopo = document.getElementById('c-topo');
   const de = { opacity: 0, filter: 'blur(14px)', transform: 'scale(1.18)' }, normal = { opacity: 1, filter: 'blur(0px)', transform: 'none' };
   [cOla, frase].forEach(el => el.animate([de, normal], { duration: 440, easing: SUAVE, fill: 'both' }));
