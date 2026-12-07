@@ -70,7 +70,8 @@
   .ops { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
   .op { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; text-align: left; border: 1.5px solid #e4e4e7; background: #fff; border-radius: 16px; padding: 12px 16px; font: inherit; font-size: 17px; line-height: 1.35; letter-spacing: -.01em; color: var(--tinta); cursor: pointer; -webkit-tap-highlight-color: transparent;
     animation: dica-entra .42s cubic-bezier(.16,1,.3,1) backwards; animation-delay: calc(var(--k, 0) * 55ms + 60ms); transition: border-color .12s, background .12s, transform .32s cubic-bezier(.34,1.25,.64,1); }
-  .op:active { transform: scale(.985); transition: transform .12s; }
+  .ops.multi .op { transition: border-color .12s, background .12s, transform .15s cubic-bezier(.2,.8,.2,1); }
+  .op.apertando { transform: scale(.992); transition: border-color .12s, background .12s, transform .12s cubic-bezier(.2,.8,.2,1); }
   .ops.espera { opacity: .4; pointer-events: none; transition: opacity .25s; }
   .ops:not(.multi) .op::after { content: ''; width: 18px; height: 18px; margin-left: auto; flex: none; opacity: .45; transition: opacity .12s;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A0A0A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat; }
@@ -236,6 +237,13 @@ function esperando() {
   caixa.classList.add('on');
 }
 const fechaCaixa = esperando;
+let ultimoAperto = -1e9;
+caixa.addEventListener('pointerdown', e => {
+  const op = e.target.closest('.op'); if (!op || op.disabled) return;
+  ultimoAperto = performance.now();
+  op.classList.add('apertando');
+  setTimeout(() => op.classList.remove('apertando'), 120);
+});
 function travaOps() { caixa.querySelectorAll('.op, .continuar').forEach(x => x.disabled = true); caixa.querySelector('.ops')?.classList.add('espera'); }
 function pede(p) {
   return new Promise(ok => {
@@ -266,12 +274,17 @@ function pede(p) {
       if (matchMedia('(hover:hover) and (pointer:fine)').matches) setTimeout(() => i.focus({ preventScroll: true }), 250);
     } else if (p.tipo === 'um') {
       trocaMiolo(`<div class="ops">${p.ops.map(([t], k) => `<button class="op" data-k="${k}" style="--k:${k}">${t}</button>`).join('')}</div>`);
-      caixa.querySelectorAll('.op').forEach(o => o.addEventListener('click', () => { const k = +o.dataset.k; caixa.querySelectorAll('.op').forEach(x => x.disabled = true); setTimeout(() => { travaOps(); ok(k); }, 140); }));
+      caixa.querySelectorAll('.op').forEach(o => o.addEventListener('click', () => { const k = +o.dataset.k; caixa.querySelectorAll('.op').forEach(x => x.disabled = true); setTimeout(() => { travaOps(); ok(k); }, 180); }));
     } else {
       trocaMiolo(`<div class="ops multi">${p.ops.map((t, k) => `<button class="op" style="--k:${k}"><span class="bola">${CHECK}</span>${t}</button>`).join('')}<button class="continuar" disabled style="--k:${p.ops.length}">Continuar</button></div>`);
       const c = caixa.querySelector('.continuar');
-      caixa.querySelectorAll('.op').forEach(o => o.addEventListener('click', () => { o.classList.toggle('sel'); c.disabled = !caixa.querySelector('.op.sel'); }));
-      c.addEventListener('click', () => { const marcadas = [...caixa.querySelectorAll('.op.sel')].map(o => o.textContent.trim()); travaOps(); ok(marcadas); });
+      const pendentes = new Map(), alterna = o => { o.classList.toggle('sel'); c.disabled = !caixa.querySelector('.op.sel'); };
+      caixa.querySelectorAll('.op').forEach(o => o.addEventListener('click', () => {
+        if (pendentes.has(o)) { clearTimeout(pendentes.get(o)); pendentes.delete(o); return; }
+        const desde = performance.now() - ultimoAperto, espera = desde < 400 ? Math.max(0, 120 - desde) : 0;
+        pendentes.set(o, setTimeout(() => { pendentes.delete(o); alterna(o); }, espera));
+      }));
+      c.addEventListener('click', () => { pendentes.forEach((tm, o) => { clearTimeout(tm); alterna(o); }); pendentes.clear(); const marcadas = [...caixa.querySelectorAll('.op.sel')].map(o => o.textContent.trim()); travaOps(); ok(marcadas); });
     }
   });
 }
