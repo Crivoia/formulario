@@ -167,16 +167,18 @@ function cresce(el, h0) {
 }
 const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let ultimaFoiIA = false;
-async function fala(linhas, tempo) {
-  if (!Array.isArray(linhas)) linhas = [linhas];
-  const texto = linhas.join(' ');
+async function fala(linhas, tempo, ate) {
+  const escolhe = typeof linhas === 'function' ? linhas : () => linhas;
+  const texto = [].concat(escolhe(true)).join(' ');
   const d = document.createElement('div');
   d.className = 'digitando';
   d.innerHTML = `<span class="av">${C}</span><span class="palavra">Digitando…</span>`;
   coluna.appendChild(d); nasce(d);
-  await espera(tempo ?? Math.min(1700, 600 + texto.length * 7));
+  const [, res] = await Promise.all([espera(tempo ?? Math.min(1700, 600 + texto.length * 7)), ate]);
+  linhas = [].concat(escolhe(res));
   const h0 = d.offsetHeight, m = criaIA(linhas);
   d.replaceWith(m); empurra(m, m.offsetHeight - h0);
+  return res;
 }
 function criaIA(linhas, ja) {
   const m = document.createElement('div');
@@ -323,14 +325,13 @@ async function conversa() {
     salva(i + 1, sobra);
     await espera(350);
   }
-  while (!(await envia())) {
-    await fala(['Não consegui enviar suas respostas. Confere sua internet e toca em "Tentar de novo".']);
+  const final = [...sobra, ...FINAL()], ERRO = ['Não consegui enviar suas respostas. Confere sua internet e toca em "Tentar de novo".'];
+  while (!(await fala(deu => deu ? final : ERRO, undefined, envia()))) {
     trocaMiolo('<div class="ops"><button class="continuar" id="denovo">Tentar de novo</button></div>');
     await new Promise(ok => caixa.querySelector('#denovo').addEventListener('click', ok, { once: true }));
     esperando();
   }
   salva(PERGUNTAS.length, sobra, true);
-  await fala([...sobra, ...FINAL()]);
   concluida();
 }
 const WEBHOOK = 'https://n8n.crivoia.com/webhook/consulta-imobiliaria';
